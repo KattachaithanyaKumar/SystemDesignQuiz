@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f0eee9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131518" media="(prefers-color-scheme: dark)">
   <title>ER Diagram Dojo</title>
-  <meta name="claude:search" content="Practice database design by writing ER diagrams as code, similar to Eraser.io. Get a random app to model, see the tables drawn live, and check entities and relationships against a reference answer.">
   <meta name="description" content="Practice database design by writing ER diagrams as code, similar to Eraser.io. Get a random app to model, see the tables drawn live, and check entities and relationships against a reference answer.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c48c9'/%3E%3Crect x='5' y='7' width='10' height='8' rx='2' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Crect x='17' y='17' width='10' height='8' rx='2' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Cpath d='M15 11h2.5a2 2 0 0 1 2 2v4' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -48,11 +51,11 @@
   <main class="page" id="page" data-view="brief">
     <nav class="tabs" role="tablist" aria-label="Views">
       <button class="tab" id="tabBrief" role="tab" aria-selected="true" aria-controls="brief" type="button">Question</button>
-      <button class="tab" id="tabSchema" role="tab" aria-selected="false" aria-controls="schemaPanel" type="button">Schema</button>
-      <button class="tab" id="tabDiagram" role="tab" aria-selected="false" aria-controls="diagramPanel" type="button">Diagram</button>
+      <button class="tab" id="tabSchema" role="tab" aria-selected="false" aria-controls="schemaPanel" tabindex="-1" type="button">Schema</button>
+      <button class="tab" id="tabDiagram" role="tab" aria-selected="false" aria-controls="diagramPanel" tabindex="-1" type="button">Diagram</button>
     </nav>
 
-    <aside class="brief" id="brief" aria-labelledby="title">
+    <aside class="brief" id="brief" role="tabpanel" aria-labelledby="title">
       <div class="brief-head">
         <div>
           <p class="brief-lead">Draw the ER diagram for</p>
@@ -87,7 +90,7 @@
           <div class="panel-head">
             <span class="panel-title">Diagram</span>
           </div>
-          <div class="canvas" id="view"></div>
+          <div class="canvas" id="view" role="img" aria-label="Diagram preview"></div>
         </div>
       </section>
 

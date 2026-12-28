@@ -3,6 +3,13 @@ const LEVELS = ['Easy', 'Medium', 'Hard'];
 const STARTER = 'user {\n  id int pk\n  name string\n}\n';
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const reveal = el => el && el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'nearest' });
+const shuffle = a => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 
 CodeMirror.defineMode('erd', () => ({
   token(st) {
@@ -54,7 +61,15 @@ ed.on('inputRead', (cm, o) => {
 let cur = -1, deck = [], store = { code: {}, done: [] };
 try {
   const saved = JSON.parse(localStorage.getItem('erdojo'));
-  if (saved && typeof saved === 'object') store = { code: saved.code || {}, done: Array.isArray(saved.done) ? saved.done : [] };
+  const titles = new Set(Q.map(q => q.title));
+  if (saved && typeof saved === 'object') {
+    const code = {};
+    if (saved.code && typeof saved.code === 'object') {
+      for (const [k, v] of Object.entries(saved.code)) if (titles.has(k) && typeof v === 'string') code[k] = v;
+    }
+    const done = Array.isArray(saved.done) ? [...new Set(saved.done.filter(t => titles.has(t)))] : [];
+    store = { code, done };
+  }
 } catch (e) {}
 const save = () => { try { localStorage.setItem('erdojo', JSON.stringify(store)); } catch (e) {} };
 
@@ -63,7 +78,13 @@ function stats() {
   $('progressBar').style.width = (Q.length ? Math.min(100, store.done.length / Q.length * 100) : 0) + '%';
 }
 
-const render = () => { $('view').innerHTML = draw(parse(ed.getValue())); };
+const render = () => {
+  const g = parse(ed.getValue()), n = g.ents.size, r = g.rels.length;
+  $('view').innerHTML = draw(g);
+  $('view').setAttribute('aria-label', n
+    ? `Diagram preview: ${n} ${n === 1 ? 'entity' : 'entities'}, ${r} ${r === 1 ? 'relationship' : 'relationships'}`
+    : 'Diagram preview: no tables yet');
+};
 
 function renderQuestion(q) {
   $('title').textContent = q.title;
@@ -89,7 +110,11 @@ const syncOutput = () => { $('output').hidden = !$('result').innerHTML && !$('re
 function setView(name) {
   if (!tabs[name]) name = 'schema';
   page.dataset.view = name;
-  for (const [key, btn] of Object.entries(tabs)) btn.setAttribute('aria-selected', key === name);
+  for (const [key, btn] of Object.entries(tabs)) {
+    const on = key === name;
+    btn.setAttribute('aria-selected', on);
+    btn.tabIndex = on ? 0 : -1;
+  }
   if (name === 'schema') { refreshEditor(); requestAnimationFrame(refreshEditor); }
 }
 
@@ -124,7 +149,7 @@ helpDialog.addEventListener('click', e => { if (e.target === helpDialog) helpDia
 function next() {
   const lv = +$('level').value;
   if (!deck.length) {
-    deck = Q.map((q, i) => i).filter(i => (!lv || Q[i].level === lv) && i !== cur).sort(() => Math.random() - .5);
+    deck = shuffle(Q.map((q, i) => i).filter(i => (!lv || Q[i].level === lv) && i !== cur));
     deck.sort((a, b) => store.done.includes(Q[b].title) - store.done.includes(Q[a].title));
   }
   cur = deck.pop();
