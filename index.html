@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ER Diagram Dojo</title>
+  <meta name="claude:search" content="Practice database design by writing ER diagrams as code, similar to Eraser.io. Get a random app to model, see the tables drawn live, and check entities and relationships against a reference answer.">
+  <meta name="description" content="Practice database design by writing ER diagrams as code, similar to Eraser.io. Get a random app to model, see the tables drawn live, and check entities and relationships against a reference answer.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="2.5" y="4" width="12.5" height="10.5" rx="2.5"/>
+          <path d="M5.5 8h6.5M5.5 11h4"/>
+          <rect x="17" y="17.5" width="12.5" height="10.5" rx="2.5"/>
+          <path d="M20 21.5h6.5M20 24.5h4"/>
+          <path class="link" d="M15 9.25h3.5a3 3 0 0 1 3 3v5.25"/>
+        </svg>
+        <span class="brand-name">ER Diagram Dojo</span>
+      </div>
+      <div class="topbar-controls">
+        <div class="select">
+          <select id="level" aria-label="Difficulty">
+            <option value="0">All levels</option>
+            <option value="1">Easy</option>
+            <option value="2">Medium</option>
+            <option value="3">Hard</option>
+          </select>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <button id="next" class="btn" type="button">New question</button>
+        <div class="progress" title="Questions solved">
+          <div class="progress-track" aria-hidden="true"><i id="progressBar"></i></div>
+          <span id="stats" aria-live="polite">0 of 28 solved</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page" id="page" data-view="brief">
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" id="tabBrief" role="tab" aria-selected="true" aria-controls="brief" type="button">Question</button>
+      <button class="tab" id="tabSchema" role="tab" aria-selected="false" aria-controls="schemaPanel" type="button">Schema</button>
+      <button class="tab" id="tabDiagram" role="tab" aria-selected="false" aria-controls="diagramPanel" type="button">Diagram</button>
+    </nav>
+
+    <aside class="brief" id="brief" aria-labelledby="title">
+      <div class="brief-head">
+        <div>
+          <p class="brief-lead">Draw the ER diagram for</p>
+          <h1 id="title"></h1>
+        </div>
+        <div class="badges">
+          <span id="badge" class="badge">Easy</span>
+          <span id="solved" class="badge badge-solved" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Solved
+          </span>
+        </div>
+      </div>
+      <p id="prompt" class="prompt"></p>
+      <div class="expect">
+        <p class="expect-title">What to model</p>
+        <ul id="expect-list"></ul>
+        <p id="target" class="target"></p>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <section class="work" id="work" aria-label="Workspace">
+        <div class="panel" id="schemaPanel" role="tabpanel" aria-labelledby="tabSchema">
+          <div class="panel-head">
+            <span class="panel-title">Schema</span>
+            <button class="link-btn" id="help" type="button" aria-haspopup="dialog">Syntax help</button>
+          </div>
+          <div class="editor"><textarea id="code" aria-label="ER diagram code"></textarea></div>
+        </div>
+        <div class="panel" id="diagramPanel" role="tabpanel" aria-labelledby="tabDiagram">
+          <div class="panel-head">
+            <span class="panel-title">Diagram</span>
+          </div>
+          <div class="canvas" id="view"></div>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="check" type="button">Check my answer</button>
+        <button class="btn" id="show" type="button">Show reference answer</button>
+        <button class="btn btn-quiet" id="reset" type="button" title="Clear your draft and solved status for this question">Reset question</button>
+      </div>
+
+      <div class="output" id="output" hidden>
+        <div id="result" aria-live="polite"></div>
+        <div id="ref"></div>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="helpDialog" class="dialog" aria-labelledby="helpTitle" tabindex="-1">
+    <div class="dialog-head">
+      <h2 id="helpTitle">Syntax guide</h2>
+      <button class="icon-btn" id="helpClose" type="button" aria-label="Close syntax guide">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3>Tables</h3>
+        <p>Write each entity as a table with one column per line. Mark a primary key with <code>pk</code> and a foreign key with <code>fk</code>.</p>
+        <pre><code>user {
+  id int pk
+  name string
+  email string unique
+}</code></pre>
+        <p>Common column types: <code>int</code>, <code>string</code>, <code>text</code>, <code>boolean</code>, <code>decimal</code>, <code>date</code>, <code>timestamp</code>, <code>uuid</code>, <code>json</code>, <code>enum</code>.</p>
+      </section>
+      <section>
+        <h3>Relationships</h3>
+        <p>Draw a line between two tables; column names are optional. For example <code>post.user_id &gt; user.id</code> or just <code>post &gt; user</code>.</p>
+        <ul class="cardinality">
+          <li><code>&gt;</code><span><strong>Many-to-one</strong> — each post has one user; a user has many posts.</span></li>
+          <li><code>&lt;</code><span><strong>One-to-many</strong> — the same link read the other way.</span></li>
+          <li><code>-</code><span><strong>One-to-one</strong> — each payment belongs to exactly one booking.</span></li>
+          <li><code>&lt;&gt;</code><span><strong>Many-to-many</strong> — a post has many tags and a tag labels many posts.</span></li>
+        </ul>
+        <p>A separate join table with two <code>&gt;</code> relationships and nothing else also counts as many-to-many.</p>
+      </section>
+      <section>
+        <h3>Editor shortcuts</h3>
+        <p><kbd>Ctrl</kbd>+<kbd>Space</kbd> opens suggestions; <kbd>Enter</kbd> or <kbd>Tab</kbd> accepts one. <kbd>Tab</kbd> indents selected lines, and <code>//</code> starts a comment.</p>
+      </section>
+      <section>
+        <h3>Checking</h3>
+        <p>You need a 75% match to pass. Scoring combines entity coverage, relationship coverage, correct cardinality, and precision. Tables without a <code>pk</code> are flagged as a reminder. Passing a question saves it in your browser, and <strong>Reset question</strong> clears your draft and solved status for the current question.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/diagram.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
