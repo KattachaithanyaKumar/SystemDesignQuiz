@@ -1,0 +1,174 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ERDrill test harness</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #7a8699; overflow: hidden; }
+  iframe { border: 0; display: block; margin: 0 auto; background: #fff; }
+  #metrics { position: absolute; left: -9999px; top: 0; }
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<pre id="metrics"></pre>
+<script>
+const params = new URLSearchParams(location.search);
+const W = +(params.get('w') || 1280);
+const H = +(params.get('h') || 900);
+const S = params.get('s') || 'layout';
+const LIGHT = params.get('theme') === 'light';
+const frame = document.getElementById('f');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const loaded = () => new Promise(r => { frame.onload = r; });
+
+let doc, win;
+const errors = [];
+const $ = id => doc.getElementById(id);
+const box = sel => {
+  const el = doc.querySelector(sel);
+  if (!el) return { w: 0, h: 0 };
+  const r = el.getBoundingClientRect();
+  return { w: Math.round(r.width), h: Math.round(r.height) };
+};
+
+function metrics() {
+  const tabs = [...doc.querySelectorAll('.tab')]
+    .map(b => `${b.id}:${b.getAttribute('aria-selected')}:${b.tabIndex}`).join(',');
+  return {
+    view: $('page').dataset.view,
+    title: $('title').textContent,
+    stats: $('stats').textContent,
+    inner: [win.innerWidth, win.innerHeight],
+    doc: [doc.documentElement.scrollWidth, doc.documentElement.scrollHeight],
+    tabsDisplay: getComputedStyle(doc.querySelector('.tabs')).display,
+    tabBriefDisplay: getComputedStyle($('tabBrief')).display,
+    brief: box('#brief'),
+    tabs: box('.tabs'),
+    work: box('#work'),
+    schema: box('#schemaPanel'),
+    diagram: box('#diagramPanel'),
+    cm: box('.CodeMirror'),
+    cmLines: doc.querySelectorAll('.CodeMirror-line').length,
+    canvas: box('#view'),
+    output: box('#output'),
+    outputHidden: $('output').hidden,
+    resultScore: (() => { const m = $('result').textContent.match(/(\d+)%/); return m ? +m[1] : null; })(),
+    resultText: $('result').textContent.replace(/\s+/g, ' ').trim().slice(0, 140),
+    refOpen: $('ref').innerHTML !== '',
+    showText: $('show').textContent,
+    solvedHidden: $('solved').hidden,
+    dialogOpen: $('helpDialog').open,
+    tabs,
+    focused: doc.activeElement ? doc.activeElement.id : null,
+    briefRole: $('brief').getAttribute('role'),
+    viewLabel: $('view').getAttribute('aria-label'),
+    fontsLoaded: [...doc.fonts].filter(f => f.status === 'loaded').length,
+    errors: errors.slice(),
+    saved: win.localStorage.getItem('erdojo')
+  };
+}
+
+async function session() {
+  const go = loaded();
+  frame.src = '../index.html?t=' + Date.now();
+  await go;
+  doc = frame.contentDocument;
+  win = frame.contentWindow;
+  win.addEventListener('error', e => errors.push(e.message));
+  win.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+  if (LIGHT) {
+    const st = doc.createElement('style');
+    st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+    doc.head.appendChild(st);
+    doc.documentElement.dataset.theme = 'light';
+  }
+  await wait(1500);
+}
+
+async function reload() {
+  const go = loaded();
+  win.location.reload();
+  await go;
+  doc = frame.contentDocument;
+  win = frame.contentWindow;
+  await wait(1500);
+}
+
+(async () => {
+  frame.style.width = W + 'px';
+  frame.style.height = H + 'px';
+  await session();
+  let passedTitle = null;
+  switch (S) {
+    case 'layout':
+      break;
+    case 'schema':
+      $('tabSchema').click();
+      await wait(600);
+      break;
+    case 'diagram':
+      $('tabDiagram').click();
+      await wait(600);
+      break;
+    case 'arrow':
+      $('tabSchema').click();
+      await wait(400);
+      $('tabSchema').focus();
+      $('tabSchema').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await wait(400);
+      break;
+    case 'checkfail':
+      $('check').click();
+      await wait(600);
+      break;
+    case 'pass':
+    case 'passshow':
+    case 'reset':
+    case 'next':
+      passedTitle = $('title').textContent;
+      win.eval('ed.setValue(Q[cur].ref)');
+      await wait(400);
+      $('check').click();
+      await wait(600);
+      if (S === 'passshow') { $('show').click(); await wait(600); }
+      if (S === 'reset') { $('reset').click(); await wait(600); }
+      if (S === 'next') { $('next').click(); await wait(800); }
+      break;
+    case 'persist':
+      passedTitle = $('title').textContent;
+      win.eval('ed.setValue(Q[cur].ref)');
+      await wait(400);
+      $('check').click();
+      await wait(600);
+      await reload();
+      break;
+    case 'seed':
+      win.localStorage.setItem('erdojo', JSON.stringify({
+        code: {
+          'Stale thing': 'select 1',
+          'Warehouse': 'user {\n  id int pk\n}\n'
+        },
+        done: ['Stale thing', 'Warehouse', 'Warehouse']
+      }));
+      await reload();
+      win.eval('ed.replaceRange(" ", { line: 0, ch: 0 })');
+      await wait(400);
+      break;
+    case 'help':
+      $('help').click();
+      await wait(500);
+      break;
+    default:
+      throw new Error('unknown scenario ' + S);
+  }
+  const m = metrics();
+  if (passedTitle) m.passedTitle = passedTitle;
+  if (S === 'seed') m.store = win.eval('JSON.stringify(store)');
+  document.getElementById('metrics').textContent = 'METRICS ' + JSON.stringify(m);
+})().catch(e => {
+  document.getElementById('metrics').textContent = 'ERROR ' + (e && e.message) + '\n' + (e && e.stack);
+});
+</script>
+</body>
+</html>
